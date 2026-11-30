@@ -11,20 +11,20 @@
   const MAX_FOUTEN_OM_DOOR_TE_GAAN = 1;
   const MAX_OEFENWOORDEN_PER_RONDE = 3;
   const GOED_OP_RIJ_OM_TE_LEREN = 2; // right first time this many times in a row: no longer an oefenwoord
-  const OPSLAG_VERSIE = 5;
+  const OPSLAG_VERSIE = 6;
   const CODE_TEKENS = 'abcdefghijklmnopqrstuvwxyz0123456789';
   const ID_LENGTE = 16;
 
-  // Everything that is saved: all spelers and their progress, as one versioned record (version 5):
+  // Everything that is saved: all spelers and their progress, as one versioned record (version 6):
   // { versie, spelers, verwijderd }, where `verwijderd` keeps the ids of deleted spelers so that
   // merging with another device never brings them back (see docs/adr/0003).
-  // Per speler: { id, naam, dier, opnieuwBegonnen, letterspel, rekenspel, leesspel, schrijfspel }. `id` is a random
+  // Per speler: { id, naam, dier, opnieuwBegonnen, letterspel, rekenspel, leesspel, schrijfspel, telspel }. `id` is a random
   // string, so two devices never make the same one; `opnieuwBegonnen` counts per spel how often
   // it was started over. Letterspel: { hoogsteLevel, oefenwoorden: [{ spelling, streak }],
   // stickers, laatsteRonde }, plus laatsteLevelGehaald once the last level is passed (missing
   // means not yet); `laatsteRonde` is when the last ronde finished (ms, 0 = never), so merging
   // knows whose oefenwoorden are newest. The other spellen fill in their own progress
-  // (js/rekenspel.js, js/leesspel.js, js/schrijfspel.js).
+  // (js/rekenspel.js, js/leesspel.js, js/schrijfspel.js, js/telspel.js).
   function legeOpslag() {
     return { versie: OPSLAG_VERSIE, spelers: [], verwijderd: [] };
   }
@@ -35,13 +35,14 @@
     rekenspel: () => ({}),
     leesspel: () => ({}),
     schrijfspel: () => ({}),
+    telspel: () => ({}),
   };
 
   function nieuweSpeler(id, naam, dier) {
     return {
       id, naam, dier, opnieuwBegonnen: nogNooitOpnieuw(),
       letterspel: NIEUWE_VOORTGANG.letterspel(), rekenspel: NIEUWE_VOORTGANG.rekenspel(), leesspel: NIEUWE_VOORTGANG.leesspel(),
-      schrijfspel: NIEUWE_VOORTGANG.schrijfspel(),
+      schrijfspel: NIEUWE_VOORTGANG.schrijfspel(), telspel: NIEUWE_VOORTGANG.telspel(),
     };
   }
 
@@ -79,7 +80,7 @@
     };
   }
 
-  // A new spel: every speler starts it fresh (version 4 added the leesspel, 5 the schrijfspel).
+  // A new spel: every speler starts it fresh (version 4 added the leesspel, 5 the schrijfspel, 6 the telspel).
   function metNieuwSpel(oud, versie, spelNaam) {
     return {
       ...oud,
@@ -99,6 +100,7 @@
     if (record.versie === 2) record = vanVersie2(record, maakId);
     if (record.versie === 3) record = metNieuwSpel(record, 4, 'leesspel');
     if (record.versie === 4) record = metNieuwSpel(record, 5, 'schrijfspel');
+    if (record.versie === 5) record = metNieuwSpel(record, 6, 'telspel');
     if (record.versie !== OPSLAG_VERSIE) {
       throw new Error('Onbekende opslagversie: ' + opgeslagen.versie);
     }
@@ -597,8 +599,9 @@
     const rekenOpslag = spelOpslag('rekenspel');
     const leesOpslag = spelOpslag('leesspel');
     const schrijfOpslag = spelOpslag('schrijfspel');
+    const telOpslag = spelOpslag('telspel');
 
-    return { record, neemOver, rekenOpslag, leesOpslag, schrijfOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
+    return { record, neemOver, rekenOpslag, leesOpslag, schrijfOpslag, telOpslag, spelers, voegSpelerToe, verwijderSpeler, startSpelOpnieuw, kiesSpeler, levels, uitdagingen, stickerboek, startRonde, startUitdaging, stopRonde, plaatsTegel, plaatsTegelIn, haalTegelTerug, drukOk, volgendWoord, toestand };
   }
 
   // The spellen a speler has progress in, for the gezin module's merge rules.

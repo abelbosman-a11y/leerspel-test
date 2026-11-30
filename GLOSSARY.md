@@ -1,6 +1,6 @@
 # Leerspel
 
-A Dutch spelling game for a child in groep 3 (Veilig Leren Lezen): she sees a picture and builds the matching word from tiles.
+Dutch learning games for the children of one family: a spelling game for a child in groep 3 (Veilig Leren Lezen), who sees a picture and builds the matching word from tiles, and a counting game for a younger child who cannot read yet.
 
 ## Language
 
@@ -51,7 +51,7 @@ A child who plays, with their own name and dier. A speler has separate progress 
 _Avoid_: User, profile, account
 
 **Spel**:
-One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels), the **rekenspel** (sums), the **leesspel** (finding the foutje in a verhaaltje) or the **schrijfspel** (writing a woord without hints). Each spel has its own levels and its own stickerboek.
+One of the games a speler chooses after choosing who plays: the **letterspel** (spelling woorden from tegels), the **rekenspel** (sums), the **leesspel** (finding the foutje in a verhaaltje), the **schrijfspel** (writing a woord without hints) or the **telspel** (counting a groepje by tapping each thing once, for a child who cannot read yet). Each spel has its own progress and its own stickerboek.
 _Avoid_: Game, app, mode
 
 **Som**:
@@ -61,6 +61,10 @@ _Avoid_: Question, exercise, sum
 **Spoor**:
 A track in the rekenspel or the schrijfspel: one kind of som (for example adding up to 10), with its own levels. Higher levels in a spoor ask for the same kind of som, answered faster. Passing level 1 of a spoor opens both level 2 of that spoor and level 1 of the next spoor.
 _Avoid_: Track, world, chapter
+
+**Groepje**:
+Some things of one kind (1 to 10 apples) that the child counts in the telspel by tapping each thing once; every thing she taps is counted and can't be counted again. A ronde of the telspel has 5 groepjes; the biggest one of the moment comes exactly twice, the others are smaller. The biggest grows by one for every finished ronde, from 3 up to 10.
+_Avoid_: Opgave, aantal, set
 
 **Tafel**:
 The sommen `1 × n` up to `10 × n` for one number `n`, learned as a group ("de tafel van 5").
@@ -79,7 +83,7 @@ A step on the difficulty ladder, defined by which woorden it contains and how ma
 _Avoid_: Stage, world
 
 **Ronde**:
-A short series of 8 woorden played in one go, ending with a reward.
+A short series played in one go, ending with a reward: 8 woorden (or sommen or verhaaltjes), or 5 groepjes in the telspel.
 _Avoid_: Game, session, round
 
 **Fout**:

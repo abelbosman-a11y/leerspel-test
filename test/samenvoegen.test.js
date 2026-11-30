@@ -5,21 +5,22 @@ const { maakSpel } = require('../js/spel.js');
 const { opslagMet, idVan, vasteRandom, testWoordenlijst } = require('./helpers.js');
 
 // Saved records (the current version) as two devices of one gezin might have them.
-function speler(id, naam, dier, { letterspel = {}, rekenspel = {}, leesspel = {}, schrijfspel = {}, opnieuwBegonnen = {} } = {}) {
+function speler(id, naam, dier, { letterspel = {}, rekenspel = {}, leesspel = {}, schrijfspel = {}, telspel = {}, opnieuwBegonnen = {} } = {}) {
   return {
     id,
     naam,
     dier,
-    opnieuwBegonnen: { letterspel: 0, rekenspel: 0, leesspel: 0, schrijfspel: 0, ...opnieuwBegonnen },
+    opnieuwBegonnen: { letterspel: 0, rekenspel: 0, leesspel: 0, schrijfspel: 0, telspel: 0, ...opnieuwBegonnen },
     letterspel: { hoogsteLevel: 1, oefenwoorden: [], stickers: [], laatsteRonde: 0, ...letterspel },
     rekenspel,
     leesspel,
     schrijfspel,
+    telspel,
   };
 }
 
 function record(spelers, verwijderd = []) {
-  return { versie: 5, spelers, verwijderd };
+  return { versie: 6, spelers, verwijderd };
 }
 
 const kopie = (x) => JSON.parse(JSON.stringify(x));
@@ -78,6 +79,7 @@ function inhoud(r) {
     rekenspel: { ...s.rekenspel, stickers: tel(s.rekenspel.stickers || []) },
     leesspel: { ...s.leesspel, stickers: tel(s.leesspel.stickers || []) },
     schrijfspel: { ...s.schrijfspel, stickers: tel(s.schrijfspel.stickers || []) },
+    telspel: { ...s.telspel, stickers: tel(s.telspel.stickers || []) },
   }));
   return { ...r, spelers: spelers.sort((x, y) => (x.id < y.id ? -1 : 1)), verwijderd: r.verwijderd.slice().sort() };
 }
@@ -156,13 +158,13 @@ test('a version-3 record (a device not updated yet) is brought up to date; a new
   const oud = kopie(laptop);
   oud.versie = 3;
   for (const s of oud.spelers) {
-    for (const spelNaam of ['leesspel', 'schrijfspel']) {
+    for (const spelNaam of ['leesspel', 'schrijfspel', 'telspel']) {
       delete s[spelNaam];
       delete s.opnieuwBegonnen[spelNaam];
     }
   }
   assert.deepEqual(inhoud(voegSamen(oud, telefoon)), inhoud(voegSamen(laptop, telefoon)));
-  assert.throws(() => voegSamen({ versie: 6, spelers: [], verwijderd: [] }, laptop));
+  assert.throws(() => voegSamen({ versie: 7, spelers: [], verwijderd: [] }, laptop));
   assert.throws(() => voegSamen({ versie: 2, spelers: [] }, laptop));
 });
 
@@ -183,4 +185,14 @@ test('the schrijfspel merges like the rekenspel: highest level per spoor, highes
   const sam = vind(voegSamen(a, b), 'a');
   assert.deepEqual(sam.schrijfspel.hoogsteLevel, { 1: 3, 2: 1, 3: 1 });
   assert.deepEqual(tel(sam.schrijfspel.stickers), { taart: 2 });
+});
+
+test('the telspel merges: the biggest groepje and the highest sticker count; starting it over wins', () => {
+  const a = record([speler('a', 'Kleintje', 'poes', { telspel: { hoogsteAantal: 5, stickers: ['eend'] } })]);
+  const b = record([speler('a', 'Kleintje', 'poes', { telspel: { hoogsteAantal: 4, stickers: ['eend', 'eend', 'trein'] } })]);
+  const samen = vind(voegSamen(a, b), 'a');
+  assert.equal(samen.telspel.hoogsteAantal, 5);
+  assert.deepEqual(tel(samen.telspel.stickers), { eend: 2, trein: 1 });
+  const opnieuw = record([speler('a', 'Kleintje', 'poes', { telspel: {}, opnieuwBegonnen: { telspel: 1 } })]);
+  assert.deepEqual(vind(voegSamen(a, opnieuw), 'a').telspel, {}, 'the side that started over wins entirely');
 });

@@ -3,13 +3,14 @@
 (function () {
   'use strict';
 
-  const { maakSpel, maakRekenspel, maakLeesspel, maakSchrijfspel, maakLocalStorageOpslag, opslagNaamVoor, maakGezinsSync, maakFirestoreWolk, gezinscodeUitLink } = window.Leerspel;
+  const { maakSpel, maakRekenspel, maakLeesspel, maakSchrijfspel, maakTelspel, maakLocalStorageOpslag, opslagNaamVoor, maakGezinsSync, maakFirestoreWolk, gezinscodeUitLink } = window.Leerspel;
   const WOORD_PLAATJES = 'img/woorden/';
   const DIER_PLAATJES = 'img/dieren/';
   const STICKER_PLAATJES = 'img/stickers/';
   const REKENSTICKER_PLAATJES = 'img/rekenstickers/';
   const LEESSTICKER_PLAATJES = 'img/leesstickers/';
   const SCHRIJFSTICKER_PLAATJES = 'img/schrijfstickers/';
+  const TELSTICKER_PLAATJES = 'img/telstickers/';
   const FEEST_PLAATJE = 'img/beloning/feest.png'; // the end of a ronde without a sticker
   const DIEREN = ['uil', 'vos', 'leeuw', 'tijger', 'panda', 'konijn', 'hond', 'poes',
     'kikker', 'pinguin', 'eenhoorn', 'koala', 'aap', 'varken', 'hamster', 'beer'];
@@ -70,10 +71,16 @@
     random: Math.random,
     voortgang: spel.schrijfOpslag,
   });
+  const tel = maakTelspel({
+    dingen: window.TELDINGEN,
+    stickers: window.TELSTICKERS,
+    random: Math.random,
+    voortgang: spel.telOpslag,
+  });
   const scherm = document.getElementById('scherm');
 
   // Pages outside a ronde: progress from other devices may show up there straight away.
-  const RUSTIGE_PAGINAS = ['spelers', 'nieuw', 'spellen', 'levels', 'stickerboek', 'rekenstickerboek', 'sporen', 'leeslevels', 'leesstickerboek', 'schrijfsporen', 'schrijfstickerboek'];
+  const RUSTIGE_PAGINAS = ['spelers', 'nieuw', 'spellen', 'levels', 'stickerboek', 'rekenstickerboek', 'sporen', 'leeslevels', 'leesstickerboek', 'schrijfsporen', 'schrijfstickerboek', 'telstickerboek'];
 
   // --- the gezin: the same spelers and progress on every linked device (js/gezin.js) ----
   // Only online: the local file plays on its own, without a ☁️.
@@ -127,6 +134,7 @@
   const rekenstickerPlaatje = plaatjeIn(REKENSTICKER_PLAATJES);
   const leesstickerPlaatje = plaatjeIn(LEESSTICKER_PLAATJES);
   const schrijfstickerPlaatje = plaatjeIn(SCHRIJFSTICKER_PLAATJES);
+  const telstickerPlaatje = plaatjeIn(TELSTICKER_PLAATJES);
 
   function knop(klasse, tekst, label, bijTik) {
     const el = maak('button', klasse, { textContent: tekst, type: 'button' });
@@ -178,6 +186,8 @@
     if (pagina === 'schrijfstickerboek') return tekenStickerboek(schrijf.stickerboek(), schrijfstickerPlaatje, 'schrijfsporen');
     if (pagina === 'schrijfsporen') return tekenSchrijfSporen();
     if (pagina === 'schrijf') return tekenSchrijf();
+    if (pagina === 'telstickerboek') return tekenStickerboek(tel.stickerboek(), telstickerPlaatje, 'spellen');
+    if (pagina === 'tel') return tekenTel();
     if (pagina === 'reken') return tekenReken();
     if (pagina === 'sporen') return tekenSporen();
     if (pagina === 'leeslevels') return tekenLeesLevels();
@@ -308,6 +318,7 @@
     rekenspel: 'sporen, levels en stickers',
     leesspel: 'levels en stickers',
     schrijfspel: 'sporen, levels en stickers',
+    telspel: 'stickers en hoe groot de groepjes zijn',
   };
 
   // Starting a spel over, also after a long press: only this spel of this speler is cleared.
@@ -373,7 +384,12 @@
     schrijfspel.setAttribute('aria-label', 'Schrijfspel');
     schrijfspel.append(maak('span', 'mini-zin', { textContent: 'ma' }), maak('span', 'mini-cursor', { textContent: '_' }));
     bijTikOfLangIndrukken(schrijfspel, () => naar('schrijfsporen'), () => vraagOpnieuwBeginnen('schrijfspel'));
-    lijst.append(letterspel, rekenspel, leesspel, schrijfspel);
+    // Three apples: count them.
+    const telspel = maak('button', 'spel-knop telspel', { type: 'button' });
+    telspel.setAttribute('aria-label', 'Telspel');
+    for (let i = 0; i < 3; i++) telspel.append(maak('img', 'mini-ding', { src: WOORD_PLAATJES + 'appel.png', alt: '', draggable: false }));
+    bijTikOfLangIndrukken(telspel, speelTel, () => vraagOpnieuwBeginnen('telspel'));
+    lijst.append(letterspel, rekenspel, leesspel, schrijfspel, telspel);
     scherm.append(kop, lijst);
   }
 
@@ -661,7 +677,7 @@
 
   function strooiSterren() {
     const laag = maak('div', 'sterren');
-    const plaatje = scherm.querySelector('.plaatje').getBoundingClientRect();
+    const plaatje = (scherm.querySelector('.plaatje') || scherm.querySelector('.tel-veld')).getBoundingClientRect();
     const x = plaatje.left + plaatje.width / 2;
     const y = plaatje.top + plaatje.height / 2;
     for (let i = 0; i < 12; i++) {
@@ -934,6 +950,84 @@
         : knop('opnieuw', '↻', 'Nog een keer', () => speelSchrijfSpoor(t.spoor, t.level)),
     );
     einde.append(knoppen);
+    scherm.append(einde);
+  }
+
+  // --- telspel: count the things of a groepje by tapping each one ---------------------
+  // No text and no wrong answer: a tapped thing jumps and stays marked (so it can't be counted
+  // twice), the next dot fills, and when all are counted the number itself shows.
+
+  function speelTel() {
+    tel.startRonde();
+    naar('tel');
+  }
+
+  function tekenTel() {
+    const t = tel.toestand();
+    if (t.fase === 'tel') tekenTelGroepje(t);
+    else if (t.fase === 'klaar') tekenTelEinde(t);
+  }
+
+  // Up to 5 things in a row; more are split over two rows, as even as they go.
+  function telRijen(aantal) {
+    if (aantal <= 5) return [aantal];
+    const eerste = Math.ceil(aantal / 2);
+    return [eerste, aantal - eerste];
+  }
+
+  function telTik(id) {
+    const antwoord = tel.tik(id);
+    teken();
+    if (antwoord.uitkomst === 'geteld' && antwoord.klaar) {
+      strooiSterren();
+      vierEnDan(() => tel.volgende());
+    }
+  }
+
+  function tekenTelGroepje(t) {
+    const boven = maak('div', 'spel-boven');
+    boven.append(
+      knop('thuis klein', '🏠', 'Stoppen', () => {
+        tel.stopRonde();
+        naar('spellen');
+      }),
+      voortgangStippen(t.positie, t.aantalGroepjes, false),
+    );
+    // Until the first tap the things nod a little: tap me.
+    // The fewer things, the bigger they are (n1 to n5: the most in one row; more than 5 are two rows of 5 or fewer).
+    const veld = maak('div', ['tel-veld', 'n' + Math.min(t.aantal, 5), t.geteld === 0 ? 'wenk' : ''].join(' ').trim());
+    let volgende = 0;
+    for (const aantalInRij of telRijen(t.aantal)) {
+      const rij = maak('div', 'tel-rij');
+      for (let i = 0; i < aantalInRij; i++) {
+        const ding = t.dingen[volgende++];
+        const klasse = ['tel-ding', ding.nummer ? 'geteld' : '', ding.nummer === t.geteld ? 'net-geteld' : ''].join(' ').replace(/\s+/g, ' ').trim();
+        const el = maak('button', klasse, { type: 'button' });
+        el.setAttribute('aria-label', 'Tellen');
+        el.append(maak('img', '', { src: WOORD_PLAATJES + t.plaatje, alt: '', draggable: false }));
+        if (ding.nummer) el.append(maak('span', 'tel-vink', { textContent: '✓' }));
+        else el.addEventListener('click', () => telTik(ding.id));
+        rij.append(el);
+      }
+      veld.append(rij);
+    }
+    const stippen = maak('div', 'tel-stippen');
+    for (let i = 1; i <= t.aantal; i++) stippen.append(maak('span', i <= t.geteld ? 'tel-stip vol' : 'tel-stip'));
+    const getal = maak('div', t.klaar ? 'tel-getal klaar' : 'tel-getal', { textContent: t.klaar ? String(t.aantal) : '' });
+    scherm.append(boven, veld, stippen, getal);
+  }
+
+  function tekenTelEinde(t) {
+    const einde = maak('div', 'einde');
+    einde.append(t.sticker
+      ? maak('img', 'plaatje nieuwe-sticker', { src: telstickerPlaatje(t.sticker), alt: '', draggable: false })
+      : maak('img', 'plaatje', { src: FEEST_PLAATJE, alt: '', draggable: false }));
+    const knoppen = maak('div', 'einde-knoppen');
+    knoppen.append(
+      knop('thuis', '🏠', 'Naar huis', () => naar('spellen')),
+      knop('opnieuw', '↻', 'Nog een keer', speelTel),
+    );
+    einde.append(knoppen, knop('boek-knop', '📖', 'Stickerboek', () => naar('telstickerboek')));
     scherm.append(einde);
   }
 

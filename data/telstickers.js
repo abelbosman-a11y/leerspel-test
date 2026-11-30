@@ -1,0 +1,22 @@
+var TELSTICKERS = [
+  "blokje",
+  "circustent",
+  "draaimolen",
+  "eend",
+  "glazen-bol",
+  "jojo",
+  "koe",
+  "krijtje",
+  "kuiken",
+  "matroesjka",
+  "muis",
+  "muzieknoot",
+  "paard",
+  "puzzelstuk",
+  "reuzenrad",
+  "sjaal",
+  "sneeuwpop",
+  "theepot",
+  "toverstaf",
+  "trein"
+];

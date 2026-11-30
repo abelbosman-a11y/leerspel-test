@@ -50,7 +50,7 @@ test('an oefenwoord keeps its streak through the update', () => {
 test('the update saves the new version at once and keeps the old record as a backup', () => {
   const opslag = opslagMet(VERSIE_1);
   open(opslag);
-  assert.equal(opslag.laad().versie, 5);
+  assert.equal(opslag.laad().versie, 6);
   assert.deepEqual(opslag.laadReservekopie('versie-1'), VERSIE_1);
 
   // Reopening reads the new version without migrating again.

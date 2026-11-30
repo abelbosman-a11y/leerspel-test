@@ -78,8 +78,18 @@
     return samen;
   }
 
+  // The telspel's progress (see js/telspel.js) only grows: the biggest groepje she gets, and per
+  // sticker the highest count. A part neither side has yet stays missing.
+  function voegTelspelSamen(a, b) {
+    const samen = {};
+    if (a.hoogsteAantal || b.hoogsteAantal) samen.hoogsteAantal = Math.max(a.hoogsteAantal || 0, b.hoogsteAantal || 0);
+    if (a.stickers || b.stickers) samen.stickers = voegStickersSamen(a.stickers, b.stickers);
+    return samen;
+  }
+
   const VOEG_SPEL_SAMEN = {
     letterspel: voegLetterspelSamen, rekenspel: voegSporenSamen, leesspel: voegLeesspelSamen, schrijfspel: voegSporenSamen,
+    telspel: voegTelspelSamen,
   };
   for (const spelNaam of SPELLEN) {
     if (!VOEG_SPEL_SAMEN[spelNaam]) throw new Error('Geen regel om samen te voegen voor ' + spelNaam);

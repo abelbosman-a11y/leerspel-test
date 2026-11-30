@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-Vocabulary follows `GLOSSARY.md` (woord, klank, tegel, vakje, afleider, level, ronde, fout, herhaalstapel, oefenwoord, sticker, stickerboek, speler, spel, uitdaging, som, spoor, ster).
+Vocabulary follows `GLOSSARY.md` (woord, klank, tegel, vakje, afleider, level, ronde, fout, herhaalstapel, oefenwoord, sticker, stickerboek, speler, spel, uitdaging, som, spoor, ster, groepje).
 
 The first version (user stories 1–53) is built. The second version adds uitdagingen to the letterspel, a rekenspel, and keeping progress safe across updates (user stories 54–80).
 
@@ -182,6 +182,20 @@ The letterspel gives two hints: the number of vakjes (how long the woord is) and
 112. As a speler, I want a sticker after every ronde from the schrijfspel's own set (eten en snoep), in its own stickerboek, and no clock.
 113. As a parent, I want the schrijfspel's progress saved and shared with the gezin like the other spellen.
 
+### Telspel (sixth version)
+
+A second child, 3 years old and almost 4, cannot read yet and counts to 10 by heart (not always in the right order), but cannot reliably count things above 3. She must be able to play alone once a parent has started the game. The telspel works on exactly that: one tap for each thing.
+
+114. As a young speler who cannot read, I want a fifth spel, the telspel, whose tile shows three apples, so that I can find my own game by its picture.
+115. As a young speler, I want a groepje of things (apples, balls, fish) in big, well-spaced pictures that I tap one by one, so that I count by touching each thing once.
+116. As a young speler, I want a tapped thing to jump and stay marked with a ✓, so that I never count the same thing twice and can see which are left.
+117. As a young speler, I want a dot to fill for every thing I tap, in a row, so that I see the counting grow in order.
+118. As a young speler, I want to see the number itself, big, when I have tapped all things, together with a happy animation, so that I link the number to the groepje.
+119. As a young speler, I never want a wrong answer, a clock, a buzzer or any text I can't read: tapping is always right, so that I can play alone and the game explains itself.
+120. As a young speler, I want to start with groepjes of 1 to 3 and, every finished ronde, a one bigger biggest groepje up to 10, with nothing locked, so that it grows with me without anyone having to set it.
+121. As a young speler, I want a ronde of 5 groepjes of different things and a sticker from the telspel's own set (animals, toys and things) in its own stickerboek at the end, so that I have something to collect.
+122. As a parent, I want to start the telspel over for her with a long press (as for the other spellen), and her progress saved and shared with the gezin like the other spellen.
+
 ## Implementation Decisions
 
 - **Platform and language**: A static website in plain HTML, CSS and JavaScript. There is no framework and no build step, so the game runs by opening the page in a browser (also from the local file system) and can later be put on GitHub Pages unchanged. Python was considered but doesn't fit: Python in the browser (Pyodide) is too heavy for a phone, and a Python server rules out free static hosting.
@@ -292,6 +306,17 @@ The letterspel gives two hints: the number of vakjes (how long the woord is) and
 - **Stickers**: about 30, eten en snoep, never a picture used elsewhere in the game.
 - **Opslag version 5**: each speler gets a `schrijfspel` part (highest open level per spoor, stickers) and an "opnieuw begonnen" count; a version-4 record is migrated on load and in the gezin; the merge rule is the rekenspel's.
 
+### Sixth version: telspel
+
+- **Telspel module**: a rules module like the schrijfspel's, with no DOM code (`js/telspel.js`); its progress store comes from the spel module (the chosen speler's `telspel` part, ADR 0002) and the sticker set is the shared one (`js/stickerset.js`). Roughly: start a ronde, tap a thing, go on to the next groepje, stop, a state for the screen.
+- **A ronde**: 5 groepjes, each of another kind of thing (`data/teldingen.js`, pictures from the woorden). The biggest groepje of the moment comes exactly twice, the other three are smaller (varied), mixed so that the same size never comes twice in a row. There is no wrong answer, so there are no fouten, no herhaalstapel and no levels to unlock.
+- **Growing**: her biggest groepje starts at 3 (what she can count already) and goes up by one for every finished ronde, up to 10. A stopped ronde changes nothing. Starting the telspel over (long press on its tile) brings it back to 3.
+- **Counting**: a tap counts a thing, in the order she taps. A counted thing can't be counted again and a tap on it does nothing. When all things are counted the number shows big and the ronde goes on to the next groepje after the happy pause.
+- **Screen**: things in a row of up to 5 (more are split in two rows), bigger the fewer there are; until the first tap they nod a little. A counted thing is greyed with a ✓; below, one dot per thing fills in order; the big number appears when all are counted. No text she has to read. 🏠 stops the ronde. At the end a sticker, 🏠, ↻ and 📖.
+- **No sound yet**: she cannot read, so the game explains itself with pictures and movement. Spoken numbers are parked (see Out of Scope).
+- **Stickers**: 20, animals, toys and things, never a picture used elsewhere in the game.
+- **Opslag version 6**: each speler gets a `telspel` part (`hoogsteAantal`, stickers) and an "opnieuw begonnen" count; a version-5 record is migrated on load and in the gezin; the merge rule takes the biggest groepje and the highest sticker count.
+
 ## Testing Decisions
 
 - **What a good test is**: tests use the spel module's public interface the way a speler would. They start a ronde, place and remove tegels, press ✓ and finish rondes. Then they assert on outcomes the speler would notice: was the woord right, which vakjes were marked wrong, what's on the herhaalstapel, which oefenwoorden open the next ronde, did a level unlock, was a sticker earned. Tests don't reach into internal data structures or private helpers, so the inside can be refactored freely.
@@ -303,6 +328,7 @@ The letterspel gives two hints: the number of vakjes (how long the woord is) and
 - **Third version seams**: a new gezin module with the merge rules as a pure function, and sync with an injected fake Firestore (so no network in tests). Key scenarios: merging never lowers a level; stickers take the highest count; started-over beats more progress; a deleted speler stays deleted; first link matches by name and dier; a version-2 record migrates to version 3; a write that loses the race starts again; offline sync keeps playing from the device's record.
 - **Fourth version seams**: the new leesspel module, through its public interface, with fixed randomness and a small test set of verhaaltjes. Key scenarios: tapping marks one word and moves the mark; ✓ needs a mark; found, try again, missed after two tries; "alles klopt" right and wrong; fouten return once; at most 1 fout opens the next level; a sticker every ronde; version-3 records migrate to version 4; the leesspel merges like the rekenspel; unread verhaaltjes come first, then the ones read longest ago, also after reopening and after a stopped ronde; merging keeps the latest time per verhaaltje. Pytest checks the verhaaltjes data as described above, and that every verhaaltje has its own id.
 - **Fifth version seams**: the schrijfspel module through its public interface with fixed randomness and a small test woordenlijst. Key scenarios: woorden per spoor and level (tricky ones only in spoor 4); klankenkaart input with vakjes stops at the vakjes; without vakjes it stops a few past the woord; ← removes the last; right by letters (aa = a + a); wrong places marked, one more try, then the woord; fouten once more; passing opens levels like the rekenspel; a sticker every ronde; version-4 records migrate; the schrijfspel merges. Pytest checks the stickers (no reused pictures).
+- **Sixth version seams**: the telspel module through its public interface with fixed randomness. Key scenarios: five groepjes of different things; the biggest exactly twice and the others smaller; the same size never twice in a row; a tap counts in order and never twice; taps outside the groepje change nothing; the next groepje only when all are counted; a sticker every ronde; the biggest grows by one per finished ronde up to 10; a stopped ronde changes nothing; progress survives a reload and is separate per speler; starting over brings it back to 3; version-5 records migrate; the telspel merges. Pytest checks the stickers (no reused pictures) and that every thing has a picture.
 - **Offline list**: pytest checks that the list of files the service worker keeps (`data/bestanden.js`) names exactly the game's files, including everything `index.html` loads.
 - **Not automatically tested**: the screen code (layout, animations, tap and drag handling). It's checked by hand in a phone-sized and a laptop browser window.
 - **Prior art**: none. This is a new project.
@@ -312,6 +338,7 @@ The letterspel gives two hints: the number of vakjes (how long the woord is) and
 - Sound: no spoken words, no klank sounds, no sound effects (planned for later, e.g. a 🔊 button).
 - Accounts, logins or mail in the game; unlinking a device; making a new gezinscode; saving progress to a file.
 - Syncing the local `index.html` (only the online address links).
+- Spoken numbers or a voice in the telspel (parked: it explains itself with pictures; a browser voice or a few clips recorded by the parent can be added later in one place).
 - Oefensommen that return across rondes, dots or other counting aids in the rekenspel, and a visible clock.
 - Single-letter tegels and spelling rules like open/closed syllables (bomen/boom) or -d/-t endings.
 - AI-generated or custom pictures.
@@ -327,4 +354,4 @@ The letterspel gives two hints: the number of vakjes (how long the woord is) and
 - The project folder is synced by OneDrive. It's a git repository with a public GitHub remote (`leerspel`); commits use the GitHub noreply address, and the child's real name is kept out of the repository.
 - The parent (a data scientist working mainly in Python) does not intend to edit the woordenlijst by hand. It is maintained by the developer (agent), but it must stay a readable data file.
 - Woorden must be unambiguous from the picture alone, since there's no sound yet (e.g. avoid a cat picture that could be *kat* or *poes*; pick one and use it consistently, preferring the word Veilig Leren Lezen uses).
-- Ideas parked for later: tile sounds via recorded clips, a speaker button with Dutch speech, letter-tile levels for spelling rules, nicer or AI-generated pictures; replacing the letterspel's uitdaging after level 6 (short versus long klanken, which she finds easy) with more b/d, which she finds hard.
+- Ideas parked for later: tile sounds via recorded clips, a speaker button with Dutch speech, letter-tile levels for spelling rules, nicer or AI-generated pictures; replacing the letterspel's uitdaging after level 6 (short versus long klanken, which she finds easy) with more b/d, which she finds hard; for the telspel: matching the number to a groepje once she knows the numbers, then shapes and colours, and the first sound of a woord.

@@ -40,7 +40,7 @@ test('progress saved by version 2 is all still there', () => {
     { naam: 'Daan', dier: 'vos', hoogsteLevel: 1, oefenwoorden: [], stickers: [] },
   ]);
   assert.deepEqual(opgeslagenSpeler(opslag, 'Sam').rekenspel, VERSIE_2.spelers[0].rekenspel);
-  assert.equal(opslag.laad().versie, 5);
+  assert.equal(opslag.laad().versie, 6);
   assert.deepEqual(opslag.laadReservekopie('versie-2'), VERSIE_2);
 });
 
@@ -80,12 +80,12 @@ test('starting a spel over is counted per spel', () => {
   const opslag = opslagMet(VERSIE_2);
   const spel = open(opslag);
   const sam = idVan(spel, 'Sam');
-  assert.deepEqual(opgeslagenSpeler(opslag, 'Sam').opnieuwBegonnen, { letterspel: 0, rekenspel: 0, leesspel: 0, schrijfspel: 0 });
+  assert.deepEqual(opgeslagenSpeler(opslag, 'Sam').opnieuwBegonnen, { letterspel: 0, rekenspel: 0, leesspel: 0, schrijfspel: 0, telspel: 0 });
   spel.startSpelOpnieuw(sam, 'rekenspel');
   spel.startSpelOpnieuw(sam, 'rekenspel');
   spel.startSpelOpnieuw(sam, 'letterspel');
-  assert.deepEqual(opgeslagenSpeler(opslag, 'Sam').opnieuwBegonnen, { letterspel: 1, rekenspel: 2, leesspel: 0, schrijfspel: 0 });
-  assert.deepEqual(opgeslagenSpeler(opslag, 'Daan').opnieuwBegonnen, { letterspel: 0, rekenspel: 0, leesspel: 0, schrijfspel: 0 });
+  assert.deepEqual(opgeslagenSpeler(opslag, 'Sam').opnieuwBegonnen, { letterspel: 1, rekenspel: 2, leesspel: 0, schrijfspel: 0, telspel: 0 });
+  assert.deepEqual(opgeslagenSpeler(opslag, 'Daan').opnieuwBegonnen, { letterspel: 0, rekenspel: 0, leesspel: 0, schrijfspel: 0, telspel: 0 });
 });
 
 test('the time of the last finished letterspel ronde is kept, a stopped ronde does not count', () => {
@@ -109,7 +109,7 @@ test('a version-3 record gets a fresh leesspel for every speler, and keeps the r
   const v3 = opslag.laad();
   v3.versie = 3;
   for (const s of v3.spelers) {
-    for (const spelNaam of ['leesspel', 'schrijfspel']) {
+    for (const spelNaam of ['leesspel', 'schrijfspel', 'telspel']) {
       delete s[spelNaam];
       delete s.opnieuwBegonnen[spelNaam];
     }
@@ -122,7 +122,7 @@ test('a version-3 record gets a fresh leesspel for every speler, and keeps the r
   assert.deepEqual(sam.schrijfspel, {}, 'and a fresh schrijfspel (version 5)');
   assert.equal(sam.opnieuwBegonnen.schrijfspel, 0);
   assert.deepEqual(sam.rekenspel, VERSIE_2.spelers[0].rekenspel);
-  assert.equal(opnieuw.laad().versie, 5);
+  assert.equal(opnieuw.laad().versie, 6);
   assert.equal(opnieuw.laadReservekopie('versie-3').versie, 3);
 });
 
@@ -132,8 +132,10 @@ test('a version-4 record gets a fresh schrijfspel, and keeps the rest', () => {
   const v4 = opslag.laad();
   v4.versie = 4;
   for (const s of v4.spelers) {
-    delete s.schrijfspel;
-    delete s.opnieuwBegonnen.schrijfspel;
+    for (const spelNaam of ['schrijfspel', 'telspel']) {
+      delete s[spelNaam];
+      delete s.opnieuwBegonnen[spelNaam];
+    }
   }
   const opnieuw = opslagMet(v4);
   open(opnieuw);
@@ -141,6 +143,25 @@ test('a version-4 record gets a fresh schrijfspel, and keeps the rest', () => {
   assert.deepEqual(sam.schrijfspel, {});
   assert.equal(sam.opnieuwBegonnen.schrijfspel, 0);
   assert.deepEqual(sam.leesspel, opgeslagenSpeler(opslag, 'Sam').leesspel);
-  assert.equal(opnieuw.laad().versie, 5);
+  assert.equal(opnieuw.laad().versie, 6);
   assert.equal(opnieuw.laadReservekopie('versie-4').versie, 4);
+});
+
+test('a version-5 record gets a fresh telspel, and keeps the rest', () => {
+  const opslag = opslagMet(VERSIE_2);
+  open(opslag); // now the current version
+  const v5 = opslag.laad();
+  v5.versie = 5;
+  for (const s of v5.spelers) {
+    delete s.telspel;
+    delete s.opnieuwBegonnen.telspel;
+  }
+  const opnieuw = opslagMet(v5);
+  open(opnieuw);
+  const sam = opgeslagenSpeler(opnieuw, 'Sam');
+  assert.deepEqual(sam.telspel, {});
+  assert.equal(sam.opnieuwBegonnen.telspel, 0);
+  assert.deepEqual(sam.schrijfspel, opgeslagenSpeler(opslag, 'Sam').schrijfspel);
+  assert.equal(opnieuw.laad().versie, 6);
+  assert.equal(opnieuw.laadReservekopie('versie-5').versie, 5);
 });

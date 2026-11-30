@@ -1,7 +1,7 @@
 # Woorden bouwen (Leerspel)
 
 A Dutch learning game for groep 3: in the letterspel you see a picture and build the
-word from klank-tegels; in the rekenspel you answer sommen on sporen that get harder.
+word from klank-tegels; in the rekenspel you answer sommen on sporen that get harder; in the telspel, for a younger child who cannot read yet, you count things by tapping each one.
 See `SPEC.md` for what it does and `GLOSSARY.md` for the words we use.
 
 ## Play
