@@ -63,8 +63,12 @@ A track in the rekenspel or the schrijfspel: one kind of som (for example adding
 _Avoid_: Track, world, chapter
 
 **Groepje**:
-Some things of one kind (1 to 10 apples) that the child counts in the telspel by tapping each thing once; every thing she taps is counted and can't be counted again. A ronde of the telspel has 5 groepjes; the biggest one of the moment comes exactly twice, the others are smaller. The biggest grows by one for every finished ronde, from 3 up to 10.
+Some things of one kind (1 to 10 apples) that the child looks at in the telspel and answers "how many?" for, by picking a kaartje. She may tap each thing to count it, but that is only a help. A ronde of the telspel has 5 groepjes; the biggest one of the moment comes exactly twice, the others are smaller. The biggest grows by one for every ronde with at most 2 fouten, from 3 up to 10.
 _Avoid_: Opgave, aantal, set
+
+**Kaartje**:
+One of the four answers under a groepje in the telspel; exactly one fits the groepje. First it shows stippen with their cijfer, later (after a good ronde with groepjes up to 10) the cijfer alone. Picking a wrong one is a fout, but without punishment: the things count themselves and the right kaartje lights up.
+_Avoid_: Card, button, antwoord
 
 **Tafel**:
 The sommen `1 × n` up to `10 × n` for one number `n`, learned as a group ("de tafel van 5").
@@ -87,7 +91,7 @@ A short series played in one go, ending with a reward: 8 woorden (or sommen or v
 _Avoid_: Game, session, round
 
 **Fout**:
-Something the child answered wrong: in the letterspel a woord where at least one tegel was in the wrong vakje when the child pressed OK; in the leesspel a verhaaltje whose foutje wasn't found in two tries; in the rekenspel a wrong answer; in the schrijfspel a woord not spelled right in two tries.
+Something the child answered wrong: in the letterspel a woord where at least one tegel was in the wrong vakje when the child pressed OK; in the leesspel a verhaaltje whose foutje wasn't found in two tries; in the rekenspel a wrong answer; in the schrijfspel a woord not spelled right in two tries; in the telspel a kaartje that doesn't match the groepje.
 _Avoid_: Error, wrong answer
 
 **Verhaaltje**:

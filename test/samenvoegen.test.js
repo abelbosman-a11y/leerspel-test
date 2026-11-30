@@ -187,7 +187,7 @@ test('the schrijfspel merges like the rekenspel: highest level per spoor, highes
   assert.deepEqual(tel(sam.schrijfspel.stickers), { taart: 2 });
 });
 
-test('the telspel merges: the biggest groepje and the highest sticker count; starting it over wins', () => {
+test('the telspel merges: how far she has come, and the highest sticker count; starting it over wins', () => {
   const a = record([speler('a', 'Kleintje', 'poes', { telspel: { hoogsteAantal: 5, stickers: ['eend'] } })]);
   const b = record([speler('a', 'Kleintje', 'poes', { telspel: { hoogsteAantal: 4, stickers: ['eend', 'eend', 'trein'] } })]);
   const samen = vind(voegSamen(a, b), 'a');
@@ -195,4 +195,15 @@ test('the telspel merges: the biggest groepje and the highest sticker count; sta
   assert.deepEqual(tel(samen.telspel.stickers), { eend: 2, trein: 1 });
   const opnieuw = record([speler('a', 'Kleintje', 'poes', { telspel: {}, opnieuwBegonnen: { telspel: 1 } })]);
   assert.deepEqual(vind(voegSamen(a, opnieuw), 'a').telspel, {}, 'the side that started over wins entirely');
+});
+
+test('in the telspel the cijfers kaartjes are further than the stippen ones, whatever the groepje', () => {
+  const stippen = record([speler('a', 'Kleintje', 'poes', { telspel: { hoogsteAantal: 10, stickers: ['eend'] } })]);
+  const cijfers = record([speler('a', 'Kleintje', 'poes', { telspel: { hoogsteAantal: 3, kaart: 'cijfers', stickers: [] } })]);
+  for (const [x, y] of [[stippen, cijfers], [cijfers, stippen]]) {
+    const samen = vind(voegSamen(x, y), 'a');
+    assert.equal(samen.telspel.kaart, 'cijfers');
+    assert.equal(samen.telspel.hoogsteAantal, 3);
+    assert.deepEqual(tel(samen.telspel.stickers), { eend: 1 });
+  }
 });

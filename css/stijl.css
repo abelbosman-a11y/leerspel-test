@@ -798,24 +798,24 @@ button {
 .schrijf-toets.verder-toets { background: var(--blauw); color: white; box-shadow: 0 3px 0 var(--blauw-donker); font-size: 26px; }
 .klankenkaart .schrijf-toets { height: 38px; } /* 8 rows: still fits a small phone without scrolling */
 
-/* --- telspel: the things to count, one dot per thing, and the number when all are counted ---- */
+/* --- telspel: the things to count, and the four kaartjes to answer with ------------------- */
 .mini-ding { width: 44px; height: 44px; }
 .spel-knop.telspel { gap: 2px; }
 .tel-veld {
-  --maat: min(16vw, 11vh, 90px);
+  --maat: min(15vw, 8.5vh, 80px);
   flex: 1;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 10px;
 }
-.tel-veld.n1 { --maat: min(50vw, 30vh, 220px); }
-.tel-veld.n2 { --maat: min(36vw, 24vh, 170px); }
-.tel-veld.n3 { --maat: min(27vw, 20vh, 130px); }
-.tel-veld.n4 { --maat: min(20vw, 15vh, 100px); }
-.tel-rij { display: flex; justify-content: center; gap: 12px; }
+.tel-veld.n1 { --maat: min(40vw, 22vh, 180px); }
+.tel-veld.n2 { --maat: min(32vw, 18vh, 150px); }
+.tel-veld.n3 { --maat: min(25vw, 15vh, 120px); }
+.tel-veld.n4 { --maat: min(19vw, 12vh, 92px); }
+.tel-rij { display: flex; justify-content: center; gap: 10px; }
 .tel-ding {
   position: relative;
   width: var(--maat);
@@ -826,8 +826,10 @@ button {
   background: transparent;
   transition: transform 0.2s, opacity 0.2s;
 }
+.tel-ding:disabled { opacity: 1; }
 .tel-ding img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15)); }
 .tel-ding.geteld { opacity: 0.5; transform: scale(0.88); }
+.tel-ding.geteld:disabled { opacity: 0.5; }
 .tel-ding.geteld img { filter: grayscale(0.7); }
 .tel-ding.net-geteld { animation: spring 0.45s ease-out; }
 .tel-veld.wenk .tel-ding img { animation: knik 1.8s ease-in-out infinite; }
@@ -847,12 +849,37 @@ button {
   align-items: center;
   justify-content: center;
 }
-.tel-stippen { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: calc(5 * 30px + 4 * 10px); min-height: 30px; }
-.tel-stip { width: 30px; height: 30px; border-radius: 50%; background: var(--stip); transition: background 0.2s; }
-.tel-stip.vol { background: var(--goed); }
-.tel-getal { height: 96px; line-height: 96px; font-size: 84px; font-weight: 700; color: var(--blauw-donker); }
-.tel-getal.klaar { animation: plop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+/* After a wrong kaartje the things count themselves, one by one (--vertraging per thing). */
+.tel-ding.demo { animation: demo-geteld 0.4s ease-out both; animation-delay: var(--vertraging, 0ms); }
+.tel-ding.demo:disabled { opacity: 1; }
+.tel-ding.demo .tel-vink { opacity: 0; animation: verschijn 0.1s both; animation-delay: calc(var(--vertraging, 0ms) + 0.25s); }
+
+.tel-kaartjes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; margin-bottom: 8px; }
+.tel-kaartje {
+  height: 104px;
+  border: none;
+  border-radius: 24px;
+  background: var(--kaart);
+  box-shadow: 0 6px 0 var(--stip);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: opacity 0.3s, transform 0.2s;
+}
+.tel-kaartje:disabled { opacity: 1; }
+.kaartje-stippen { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.kaartje-rij { display: flex; gap: 6px; }
+.kaartje-stip { width: 18px; height: 18px; border-radius: 50%; background: var(--blauw); }
+.kaartje-cijfer { font-size: 36px; line-height: 1; font-weight: 700; color: var(--blauw-donker); }
+.tel-kaartje.cijfers .kaartje-cijfer { font-size: 64px; }
+.tel-kaartje.mis { background: #ffc9bf; box-shadow: 0 6px 0 #e8806f; animation: wiebel 0.45s ease-in-out; }
+.tel-kaartje.weg { opacity: 0.25; }
+.tel-kaartje.juist { background: #d6f0d9; box-shadow: 0 6px 0 var(--goed-donker); animation: kaartje-juist 0.6s ease-out both; animation-delay: var(--wacht, 0ms); }
 .einde .boek-knop { margin: 0; }
 @keyframes spring { 0% { transform: scale(1); } 40% { transform: scale(1.3) translateY(-14px); } 100% { transform: scale(0.88); } }
+@keyframes demo-geteld { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.3) translateY(-14px); opacity: 1; } 100% { transform: scale(0.88); opacity: 0.5; } }
+@keyframes verschijn { to { opacity: 1; } }
+@keyframes kaartje-juist { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1.04); } }
 @keyframes knik { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@keyframes plop { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }

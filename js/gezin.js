@@ -78,11 +78,15 @@
     return samen;
   }
 
-  // The telspel's progress (see js/telspel.js) only grows: the biggest groepje she gets, and per
-  // sticker the highest count. A part neither side has yet stays missing.
+  // The telspel's progress (see js/telspel.js) only grows: how far she has come (the cijfers
+  // kaartjes are further than the stippen ones, then the biggest groepje), and per sticker the
+  // highest count. A part neither side has yet stays missing.
   function voegTelspelSamen(a, b) {
     const samen = {};
-    if (a.hoogsteAantal || b.hoogsteAantal) samen.hoogsteAantal = Math.max(a.hoogsteAantal || 0, b.hoogsteAantal || 0);
+    const trap = (x) => (x.kaart === 'cijfers' ? 1 : 0);
+    const verder = (trap(a) - trap(b) || (a.hoogsteAantal || 0) - (b.hoogsteAantal || 0)) >= 0 ? a : b;
+    if (verder.hoogsteAantal) samen.hoogsteAantal = verder.hoogsteAantal;
+    if (verder.kaart) samen.kaart = verder.kaart;
     if (a.stickers || b.stickers) samen.stickers = voegStickersSamen(a.stickers, b.stickers);
     return samen;
   }

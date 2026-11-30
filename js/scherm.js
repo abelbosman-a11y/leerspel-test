@@ -953,9 +953,12 @@
     scherm.append(einde);
   }
 
-  // --- telspel: count the things of a groepje by tapping each one ---------------------
-  // No text and no wrong answer: a tapped thing jumps and stays marked (so it can't be counted
-  // twice), the next dot fills, and when all are counted the number itself shows.
+  // --- telspel: how many things? Count them (tapping helps) and pick the kaartje -------------
+  // No text: the kaartjes show stippen with the cijfer, later the cijfer alone. There is a right
+  // and a wrong kaartje, but a wrong one is no punishment: the things count themselves, one by
+  // one, and the right kaartje lights up, then she goes on.
+  const TEL_TELT_ZELF_MS = 550; // ms per thing when the screen counts for her after a wrong kaartje
+  const TEL_NA_DEMO_MS = 1600; // ms the right kaartje stays lit after that
 
   function speelTel() {
     tel.startRonde();
@@ -968,20 +971,51 @@
     else if (t.fase === 'klaar') tekenTelEinde(t);
   }
 
-  // Up to 5 things in a row; more are split over two rows, as even as they go.
+  // Up to 5 in a row; more are split over two rows, as even as they go.
   function telRijen(aantal) {
     if (aantal <= 5) return [aantal];
     const eerste = Math.ceil(aantal / 2);
     return [eerste, aantal - eerste];
   }
 
+  // Tapping a thing only helps her count: it is marked, and that is all.
   function telTik(id) {
-    const antwoord = tel.tik(id);
+    tel.tik(id);
     teken();
-    if (antwoord.uitkomst === 'geteld' && antwoord.klaar) {
+  }
+
+  function telKies(waarde) {
+    const antwoord = tel.kies(waarde);
+    if (antwoord.uitkomst === 'niets') return;
+    teken();
+    if (antwoord.uitkomst === 'goed') {
       strooiSterren();
       vierEnDan(() => tel.volgende());
+    } else {
+      pauze = true;
+      scherm.querySelectorAll('button').forEach((b) => (b.disabled = true));
+      straks(antwoord.juist * TEL_TELT_ZELF_MS + TEL_NA_DEMO_MS, () => {
+        tel.volgende();
+        teken();
+      });
     }
+  }
+
+  // A kaartje: the stippen (rows of at most 5) with the cijfer under them, or the cijfer alone.
+  function telKaartje(waarde, soort) {
+    const el = maak('button', 'tel-kaartje ' + soort, { type: 'button' });
+    el.setAttribute('aria-label', String(waarde));
+    if (soort === 'stippen') {
+      const stippen = maak('div', 'kaartje-stippen');
+      for (const inRij of telRijen(waarde)) {
+        const rij = maak('div', 'kaartje-rij');
+        for (let i = 0; i < inRij; i++) rij.append(maak('span', 'kaartje-stip'));
+        stippen.append(rij);
+      }
+      el.append(stippen);
+    }
+    el.append(maak('span', 'kaartje-cijfer', { textContent: String(waarde) }));
+    return el;
   }
 
   function tekenTelGroepje(t) {
@@ -993,28 +1027,40 @@
       }),
       voortgangStippen(t.positie, t.aantalGroepjes, false),
     );
-    // Until the first tap the things nod a little: tap me.
-    // The fewer things, the bigger they are (n1 to n5: the most in one row; more than 5 are two rows of 5 or fewer).
-    const veld = maak('div', ['tel-veld', 'n' + Math.min(t.aantal, 5), t.geteld === 0 ? 'wenk' : ''].join(' ').trim());
+    const fout = t.antwoord && !t.antwoord.goed;
+    // The fewer things, the bigger they are (n1 to n5: the most in one row; more are two rows).
+    const veld = maak('div', ['tel-veld', 'n' + Math.min(t.aantal, 5), t.geteld === 0 && !t.antwoord ? 'wenk' : ''].join(' ').trim());
     let volgende = 0;
     for (const aantalInRij of telRijen(t.aantal)) {
       const rij = maak('div', 'tel-rij');
       for (let i = 0; i < aantalInRij; i++) {
         const ding = t.dingen[volgende++];
-        const klasse = ['tel-ding', ding.nummer ? 'geteld' : '', ding.nummer === t.geteld ? 'net-geteld' : ''].join(' ').replace(/\s+/g, ' ').trim();
+        const klasse = ['tel-ding', fout ? 'demo' : ding.nummer ? 'geteld' : '', !fout && ding.nummer === t.geteld ? 'net-geteld' : '']
+          .join(' ').replace(/\s+/g, ' ').trim();
         const el = maak('button', klasse, { type: 'button' });
         el.setAttribute('aria-label', 'Tellen');
         el.append(maak('img', '', { src: WOORD_PLAATJES + t.plaatje, alt: '', draggable: false }));
-        if (ding.nummer) el.append(maak('span', 'tel-vink', { textContent: '✓' }));
-        else el.addEventListener('click', () => telTik(ding.id));
+        if (fout) el.style.setProperty('--vertraging', (volgende - 1) * TEL_TELT_ZELF_MS + 'ms');
+        if (fout || ding.nummer) el.append(maak('span', 'tel-vink', { textContent: '✓' }));
+        if (!t.antwoord && !ding.nummer) el.addEventListener('click', () => telTik(ding.id));
         rij.append(el);
       }
       veld.append(rij);
     }
-    const stippen = maak('div', 'tel-stippen');
-    for (let i = 1; i <= t.aantal; i++) stippen.append(maak('span', i <= t.geteld ? 'tel-stip vol' : 'tel-stip'));
-    const getal = maak('div', t.klaar ? 'tel-getal klaar' : 'tel-getal', { textContent: t.klaar ? String(t.aantal) : '' });
-    scherm.append(boven, veld, stippen, getal);
+    const kaartjes = maak('div', 'tel-kaartjes');
+    if (fout) kaartjes.style.setProperty('--wacht', t.antwoord.juist * TEL_TELT_ZELF_MS + 'ms');
+    for (const waarde of t.kaartjes) {
+      const kaartje = telKaartje(waarde, t.kaart);
+      if (t.antwoord) {
+        if (waarde === t.antwoord.juist) kaartje.classList.add('juist');
+        else if (waarde === t.antwoord.gekozen) kaartje.classList.add('mis');
+        else kaartje.classList.add('weg');
+      } else {
+        kaartje.addEventListener('click', () => telKies(waarde));
+      }
+      kaartjes.append(kaartje);
+    }
+    scherm.append(boven, veld, kaartjes);
   }
 
   function tekenTelEinde(t) {
